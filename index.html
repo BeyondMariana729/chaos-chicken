@@ -1,1 +1,313 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CHAOS CHICKEN">
+  <meta name="theme-color" content="#2B1A4A">
+  <meta name="description" content="CHAOS CHICKEN – Bau Fallen, spring drüber, lach die anderen aus. Party-Plattformer für iPad mit Tastatur.">
+  <title>CHAOS CHICKEN</title>
 
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐔</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Lilita+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<!--
+  DOM-VERTRAG für game.js
+  ─────────────────────────────────────────────────────────────
+  Screens (Klasse .active = sichtbar):
+    #screen-menu, #screen-select, #screen-game,
+    #screen-party, #screen-score, #screen-win, #screen-pause
+  Menü-Buttons:        [data-mode="solo" | "duo" | "daily"]
+  Charakter-Karten:    .char-card[data-char="chicken|horse|sheep|raccoon"]
+                       Klassen: .sel-p1 / .sel-p2 / .locked
+  Auswahl-Slots:       #slotP1, #slotP2, #slotBots  (Klasse .ready)
+  HUD:                 #hudRound, #hudPhase, #timer(.warn), #timerFill, #timerText, #hudPlayers
+  Effekte:             #phaseBanner(.show .build/.run), #countdown(.pop), #toast(.show)
+  Party-Box:           #partyItems, #partyHint
+  Punkte:              #scoreTitle, #scoreSub, #scoreBars, #btnNextRound
+  Sieg:                #winnerAvatar, #winnerName, #winnerSub, #btnRematch, #btnToMenu
+  Templates:           #tplHudChip, #tplPartyItem, #tplScoreRow
+  body.in-game         zeigt den Pause-Button
+-->
+
+<body>
+
+  <!-- ═════════ HINTERGRUND ═════════ -->
+  <div class="bg" aria-hidden="true">
+    <div class="bg-burst"></div>
+    <div class="bg-cloud c1"></div>
+    <div class="bg-cloud c2"></div>
+    <div class="bg-cloud c3"></div>
+    <div class="bg-ground"></div>
+  </div>
+
+  <!-- ═════════ ECK-BUTTONS ═════════ -->
+  <button id="muteBtn" class="corner-btn" type="button" aria-label="Ton aus" aria-pressed="false" title="Ton an/aus (M)">
+    <span class="mute-icon">🔊</span>
+  </button>
+  <button id="pauseBtn" class="corner-btn" type="button" aria-label="Pause" title="Pause (Esc)">
+    <span>⏸</span>
+  </button>
+
+  <!-- ═════════ STARTMENÜ ═════════ -->
+  <section id="screen-menu" class="screen active" aria-label="Hauptmenü">
+    <div class="menu-inner">
+
+      <div class="logo">
+        <div class="logo-egg" aria-hidden="true">🐔</div>
+        <h1 class="logo-title">
+          <span class="lt-1">CHAOS</span>
+          <span class="lt-2">CHICKEN</span>
+        </h1>
+        <p class="logo-tag">Bau Fallen. Spring drüber. Lach die anderen aus.</p>
+      </div>
+
+      <nav class="menu-buttons" aria-label="Spielmodus">
+        <button class="btn btn-big btn-yellow" type="button" data-mode="solo">
+          <span class="btn-icon" aria-hidden="true">🤖</span>
+          <span class="btn-text"><b>SOLO</b><small>Du gegen 3 Bots</small></span>
+          <span class="btn-arrow" aria-hidden="true">▶</span>
+        </button>
+        <button class="btn btn-big btn-teal" type="button" data-mode="duo">
+          <span class="btn-icon" aria-hidden="true">👥</span>
+          <span class="btn-text"><b>2 SPIELER</b><small>Lokal an einer Tastatur</small></span>
+          <span class="btn-arrow" aria-hidden="true">▶</span>
+        </button>
+        <button class="btn btn-big btn-pink" type="button" data-mode="daily">
+          <span class="btn-icon" aria-hidden="true">📅</span>
+          <span class="btn-text"><b>DAILY CHALLENGE</b><small id="dailyDate">Jeden Tag ein neues Fallen-Level</small></span>
+          <span class="btn-arrow" aria-hidden="true">▶</span>
+        </button>
+      </nav>
+
+      <div class="controls-card">
+        <div class="controls-col">
+          <h3><span class="dot dot-p1"></span>Spieler 1</h3>
+          <p><kbd>A</kbd><kbd>D</kbd> laufen · <kbd>W</kbd>/<kbd>Leertaste</kbd> springen</p>
+          <p>Bauen: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>Q</kbd> drehen · <kbd>Leertaste</kbd> setzen</p>
+        </div>
+        <div class="controls-col">
+          <h3><span class="dot dot-p2"></span>Spieler 2</h3>
+          <p><kbd>←</kbd><kbd>→</kbd> laufen · <kbd>↑</kbd>/<kbd>Enter</kbd> springen</p>
+          <p>Bauen: <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> · <kbd>⇧ rechts</kbd> drehen · <kbd>Enter</kbd> setzen</p>
+        </div>
+        <div class="controls-col controls-misc">
+          <h3>Allgemein</h3>
+          <p><kbd>Esc</kbd> Pause · <kbd>M</kbd> Ton an/aus</p>
+          <p>Menüs gehen auch per Tippen 👆</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═════════ CHARAKTERAUSWAHL ═════════ -->
+  <section id="screen-select" class="screen" aria-label="Charakterauswahl">
+    <div class="panel select-panel">
+      <h2 class="panel-title">WÄHLE DEIN TIER!</h2>
+      <p id="selectHint" class="hint">Wähle mit den Pfeiltasten bzw. A/D – oder tippe einfach auf ein Tier.</p>
+
+      <div class="char-grid" id="charGrid">
+        <button class="char-card" type="button" data-char="chicken" style="--pc: var(--p-chicken)">
+          <span class="char-badges"><i class="badge badge-p1">P1</i><i class="badge badge-p2">P2</i></span>
+          <span class="char-avatar" aria-hidden="true">🐔</span>
+          <span class="char-name">HUHN</span>
+          <span class="char-desc">Gackert lauter als es springt</span>
+        </button>
+        <button class="char-card" type="button" data-char="horse" style="--pc: var(--p-horse)">
+          <span class="char-badges"><i class="badge badge-p1">P1</i><i class="badge badge-p2">P2</i></span>
+          <span class="char-avatar" aria-hidden="true">🐴</span>
+          <span class="char-name">PFERD</span>
+          <span class="char-desc">Lange Beine, kurze Geduld</span>
+        </button>
+        <button class="char-card" type="button" data-char="sheep" style="--pc: var(--p-sheep)">
+          <span class="char-badges"><i class="badge badge-p1">P1</i><i class="badge badge-p2">P2</i></span>
+          <span class="char-avatar" aria-hidden="true">🐑</span>
+          <span class="char-name">SCHAF</span>
+          <span class="char-desc">Flauschig, aber gefährlich</span>
+        </button>
+        <button class="char-card" type="button" data-char="raccoon" style="--pc: var(--p-raccoon)">
+          <span class="char-badges"><i class="badge badge-p1">P1</i><i class="badge badge-p2">P2</i></span>
+          <span class="char-avatar" aria-hidden="true">🦝</span>
+          <span class="char-name">WASCHBÄR</span>
+          <span class="char-desc">Klaut dir den Sieg</span>
+        </button>
+      </div>
+
+      <div class="select-slots">
+        <div class="slot" id="slotP1" style="--c: var(--c1)">
+          <span class="slot-tag">P1</span>
+          <span class="slot-avatar">❔</span>
+          <span class="slot-info">
+            <span class="slot-name">Wähle…</span>
+            <span class="slot-keys"><kbd>A</kbd><kbd>D</kbd> wählen · <kbd>Leertaste</kbd> bereit</span>
+          </span>
+        </div>
+        <div class="slot" id="slotP2" style="--c: var(--c2)">
+          <span class="slot-tag">P2</span>
+          <span class="slot-avatar">❔</span>
+          <span class="slot-info">
+            <span class="slot-name">Wähle…</span>
+            <span class="slot-keys"><kbd>←</kbd><kbd>→</kbd> wählen · <kbd>Enter</kbd> bereit</span>
+          </span>
+        </div>
+        <div class="slot slot-bots" id="slotBots" style="--c: var(--c3)">
+          <span class="slot-tag">CPU</span>
+          <span class="slot-avatar">🤖</span>
+          <span class="slot-info">
+            <span class="slot-name">Bots</span>
+            <span class="slot-keys">Füllen die freien Plätze auf</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="row-btns">
+        <button id="btnBackMenu" class="btn btn-ghost" type="button">◀ ZURÜCK</button>
+        <button id="btnStartGame" class="btn btn-yellow btn-go" type="button" disabled>LOS GEHT'S! ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ SPIELFELD ═════════ -->
+  <section id="screen-game" class="screen screen-game" aria-label="Spielfeld">
+    <canvas id="gameCanvas" width="1280" height="720">Dein Browser unterstützt kein Canvas.</canvas>
+
+    <div id="hud" class="hud">
+      <div class="hud-left">
+        <div id="hudRound" class="hud-pill">RUNDE 1</div>
+        <div id="hudPhase" class="hud-pill hud-phase">BAUEN</div>
+      </div>
+
+      <div id="timer" class="timer" role="timer" aria-live="off">
+        <span class="timer-icon" aria-hidden="true">⏱</span>
+        <div class="timer-track"><div id="timerFill" class="timer-fill"></div></div>
+        <span id="timerText" class="timer-text">10</span>
+      </div>
+
+      <div id="hudPlayers" class="hud-players"></div>
+    </div>
+
+    <div id="phaseBanner" class="phase-banner" aria-live="polite"></div>
+    <div id="countdown" class="countdown" aria-live="polite"></div>
+    <div id="toast" class="toast" aria-live="polite"></div>
+  </section>
+
+  <!-- ═════════ PARTY-BOX ═════════ -->
+  <section id="screen-party" class="screen overlay" aria-label="Party-Box">
+    <div class="party-box">
+      <div class="party-lid"><span>PARTY BOX</span></div>
+      <div class="party-body">
+        <p id="partyHint" class="hint">Schnapp dir ein Bauteil! P1: <kbd>A</kbd><kbd>D</kbd> + <kbd>Leertaste</kbd> · P2: <kbd>←</kbd><kbd>→</kbd> + <kbd>Enter</kbd></p>
+        <div id="partyItems" class="party-items"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ PUNKTE-BILDSCHIRM ═════════ -->
+  <section id="screen-score" class="screen overlay" aria-label="Punkte">
+    <div class="panel score-panel">
+      <h2 id="scoreTitle" class="panel-title">RUNDE 1</h2>
+      <p id="scoreSub" class="score-sub">Wer hat's geschafft?</p>
+
+      <div class="score-board">
+        <div class="score-head">
+          <span></span>
+          <span class="score-head-label">PUNKTE</span>
+          <span class="score-head-goal">🏁 ZIEL</span>
+        </div>
+        <div id="scoreBars" class="score-bars"></div>
+      </div>
+
+      <div class="score-legend">
+        <span><i class="lg seg-goal"></i>Ziel</span>
+        <span><i class="lg seg-first"></i>Erster</span>
+        <span><i class="lg seg-trap"></i>Fallen-Treffer</span>
+        <span><i class="lg seg-solo"></i>Solo-Bonus</span>
+        <span><i class="lg seg-comeback"></i>Underdog</span>
+      </div>
+
+      <div class="row-btns">
+        <button id="btnNextRound" class="btn btn-yellow btn-go" type="button">WEITER ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ SIEG ═════════ -->
+  <section id="screen-win" class="screen overlay" aria-label="Sieger">
+    <div class="confetti" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <div class="panel win-panel">
+      <div class="win-crown" aria-hidden="true">👑</div>
+      <div id="winnerAvatar" class="win-avatar">🐔</div>
+      <h2 id="winnerName" class="panel-title">HUHN GEWINNT!</h2>
+      <p id="winnerSub" class="score-sub">Absolutes Chaos. Absolut verdient.</p>
+      <div class="row-btns">
+        <button id="btnRematch" class="btn btn-yellow" type="button">🔁 NOCHMAL!</button>
+        <button id="btnToMenu" class="btn btn-ghost" type="button">🏠 HAUPTMENÜ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ PAUSE ═════════ -->
+  <section id="screen-pause" class="screen overlay" aria-label="Pause">
+    <div class="panel pause-panel">
+      <h2 class="panel-title">PAUSE</h2>
+      <p class="hint">Kurz durchatmen. Die Fallen warten.</p>
+      <div class="row-btns row-col">
+        <button id="btnResume" class="btn btn-yellow" type="button">▶ WEITER</button>
+        <button id="btnQuit" class="btn btn-ghost" type="button">🏠 HAUPTMENÜ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ HOCHFORMAT-HINWEIS ═════════ -->
+  <div id="rotateHint" class="rotate-hint" aria-hidden="true">
+    <div class="rotate-phone">📱</div>
+    <p>Bitte iPad ins Querformat drehen!</p>
+  </div>
+
+  <noscript><div class="noscript">CHAOS CHICKEN braucht JavaScript 🐔</div></noscript>
+
+  <!-- ═════════ TEMPLATES (werden von game.js geklont) ═════════ -->
+  <template id="tplHudChip">
+    <div class="hud-chip">
+      <span class="hc-avatar"></span>
+      <span class="hc-name"></span>
+      <span class="hc-pts"></span>
+    </div>
+  </template>
+
+  <template id="tplPartyItem">
+    <button class="party-item" type="button">
+      <span class="pi-cursors"></span>
+      <span class="pi-icon"></span>
+      <span class="pi-name"></span>
+      <span class="pi-owner"></span>
+    </button>
+  </template>
+
+  <template id="tplScoreRow">
+    <div class="score-row">
+      <div class="score-avatar"></div>
+      <div class="score-name"></div>
+      <div class="score-track"></div>
+      <div class="score-pts">0</div>
+    </div>
+  </template>
+
+  <!-- ═════════ SKRIPTE (Reihenfolge wichtig!) ═════════ -->
+  <script src="sound.js"></script>
+  <script src="blocks.js"></script>
+  <script src="physics.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
