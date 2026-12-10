@@ -181,7 +181,10 @@ kbd {
   cursor: pointer;
   transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
 }
-.btn:hover { filter: brightness(1.06); transform: translateY(-2px); box-shadow: 0 8px 0 var(--ink); }
+/* Hover nur bei echter Maus – auf dem iPad würde der erste Tap sonst nur "hovern" statt klicken */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { filter: brightness(1.06); transform: translateY(-2px); box-shadow: 0 8px 0 var(--ink); }
+}
 .btn:active, .btn.pressed { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
 .btn:focus { outline: none; }
 .btn:focus-visible, .btn.kb-focus {
@@ -234,9 +237,11 @@ kbd {
   opacity: .85;
 }
 .btn-big .btn-arrow { margin-left: auto; font-size: 1.4rem; transition: transform .2s; }
-.btn-big:hover .btn-arrow,
 .btn-big:focus-visible .btn-arrow,
 .btn-big.kb-focus .btn-arrow { transform: translateX(6px); animation: wiggleX .5s ease-in-out infinite; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-big:hover .btn-arrow { transform: translateX(6px); animation: wiggleX .5s ease-in-out infinite; }
+}
 
 .row-btns {
   display: flex;
@@ -409,7 +414,9 @@ body.in-game #pauseBtn { display: grid; }
   cursor: pointer;
   transition: transform .15s cubic-bezier(.2, 1.6, .4, 1), box-shadow .15s, background .2s;
 }
-.char-card:hover { transform: translateY(-4px) rotate(-1deg); box-shadow: 0 10px 0 var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .char-card:hover { transform: translateY(-4px) rotate(-1deg); box-shadow: 0 10px 0 var(--ink); }
+}
 .char-card:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ink); }
 .char-card:focus { outline: none; }
 .char-card:focus-visible { outline: 4px dashed var(--ink); outline-offset: 4px; }
@@ -779,7 +786,10 @@ body.in-game #pauseBtn { display: grid; }
   animation-delay: calc(var(--i, 0) * 70ms + .45s);
   transition: transform .15s cubic-bezier(.2, 1.6, .4, 1), box-shadow .15s, filter .25s, opacity .25s;
 }
-.party-item:hover, .party-item.hovered { transform: translateY(-5px) rotate(-1.5deg); box-shadow: 0 10px 0 var(--ink); }
+.party-item.hovered { transform: translateY(-5px) rotate(-1.5deg); box-shadow: 0 10px 0 var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .party-item:hover { transform: translateY(-5px) rotate(-1.5deg); box-shadow: 0 10px 0 var(--ink); }
+}
 .party-item:focus { outline: none; }
 .party-item:focus-visible { outline: 4px dashed var(--ink); outline-offset: 3px; }
 
