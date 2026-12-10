@@ -7,6 +7,20 @@
 (() => {
   'use strict';
 
+  /* ───────────── Abhängigkeiten prüfen ───────────── */
+
+  // Fehlt eine der Dateien (oder ist sie abgestürzt), zeigen wir einen
+  // verständlichen Hinweis statt einer toten Seite.
+  const missingFiles = [];
+  try { if (typeof Blocks === 'undefined') missingFiles.push('blocks.js'); } catch (e) { missingFiles.push('blocks.js'); }
+  try { if (typeof Physics === 'undefined') missingFiles.push('physics.js'); } catch (e) { missingFiles.push('physics.js'); }
+  if (missingFiles.length) {
+    const msg = `Diese Datei(en) fehlen oder sind kaputt: ${missingFiles.join(', ')}`;
+    if (typeof window.chaosFatal === 'function') window.chaosFatal(msg);
+    else if (window.console) console.error(msg);
+    return;
+  }
+
   /* ───────────── Konstanten ───────────── */
 
   const $ = (id) => document.getElementById(id);
@@ -2328,6 +2342,7 @@
   updateDailyLabel();
   showScreen('screen-menu');
   requestAnimationFrame(frame);
+  window.__chaosBooted = true;
 
   // Webfonts nachladen und Canvas-Texte danach neu zeichnen
   if (document.fonts && document.fonts.ready) {
