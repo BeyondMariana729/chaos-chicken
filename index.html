@@ -11,6 +11,72 @@
   <meta name="description" content="CHAOS CHICKEN – Bau Fallen, spring drüber, lach die anderen aus. Party-Plattformer für iPad mit Tastatur.">
   <title>CHAOS CHICKEN</title>
 
+  <!-- Fehlerhinweis: zeigt auf dem Bildschirm, wenn eine Datei fehlt oder ein Skript abstürzt -->
+  <script>
+    (function () {
+      var lines = [];
+      var box = null;
+
+      function render() {
+        if (!document.body) return;
+        if (!box) {
+          box = document.createElement('div');
+          box.setAttribute('role', 'alert');
+          box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;' +
+            'padding:14px 16px;border:4px solid #2B1A4A;border-radius:16px;background:#FF3B5C;color:#fff;' +
+            'font:600 15px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 6px 0 #2B1A4A;' +
+            'max-height:60vh;overflow:auto;user-select:text;-webkit-user-select:text;';
+          document.body.appendChild(box);
+        }
+        box.textContent = '';
+        var h = document.createElement('div');
+        h.style.cssText = 'font-size:18px;font-weight:700;margin-bottom:6px;';
+        h.textContent = '⚠️ CHAOS CHICKEN konnte nicht richtig starten';
+        box.appendChild(h);
+        lines.forEach(function (l) {
+          var p = document.createElement('div');
+          p.textContent = '• ' + l;
+          box.appendChild(p);
+        });
+        var tip = document.createElement('div');
+        tip.style.cssText = 'margin-top:8px;opacity:.95;';
+        tip.textContent = 'Tipp: Alle 6 Dateien (index.html, style.css, sound.js, blocks.js, physics.js, game.js) ' +
+          'müssen im selben Ordner liegen und genau so heißen (Groß-/Kleinschreibung zählt auf GitHub Pages).';
+        box.appendChild(tip);
+      }
+
+      function report(msg) {
+        if (lines.indexOf(msg) === -1) lines.push(msg);
+        if (document.body) render();
+        else document.addEventListener('DOMContentLoaded', render);
+      }
+
+      window.chaosFatal = report;
+
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t !== window && t.tagName === 'SCRIPT') {
+          report('Datei konnte nicht geladen werden: ' + (t.getAttribute('src') || '?'));
+        } else if (e.message) {
+          var where = (e.filename || '').split('/').pop();
+          report('Skriptfehler: ' + e.message + (where ? ' (' + where + ':' + e.lineno + ')' : ''));
+        }
+      }, true);
+
+      window.addEventListener('unhandledrejection', function (e) {
+        report('Fehler: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+      });
+
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          if (!window.__chaosBooted && !lines.length) {
+            report('game.js wurde nicht gestartet (Datei fehlt oder ist unvollständig hochgeladen).');
+          }
+        }, 300);
+      });
+    })();
+  </script>
+
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐔</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
